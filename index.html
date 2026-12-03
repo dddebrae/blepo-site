@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blepo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a quiet, confident product launch for a computer-vision startup
+   IDEA   a CCTV control-room monitor: the page is the feed, the HUD and the review strip
+   PICTURE a live-drawn camera feed of chefs on a line, tracked with boxes, hands, trails
+   COLOUR charcoal #33343F ground, slate #444C5C panels, steel blue #6C97B3 detections; white ink
+   TYPE   Sora for display, Inter for text
+   LAYOUT title across the top, the feed full width beneath; phone stacks title, feed, ticker */
+:root{color-scheme:dark;--bg:#2b2c35;--bg2:#33343F;--panel:#444C5C;--acc:#6C97B3;--acc2:#9cc4dd;--ink:#f2f4f7;--mute:#aab3c2;--line:rgba(255,255,255,.09);--rec:#e5484d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.025em;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+button,input,select{font:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(5vw,16px)}
+.band{padding-block:clamp(64px,9vw,140px)}
+/* nav */
+nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s,border-color .3s;border-bottom:1px solid transparent}
+nav.solid{background:rgba(43,44,53,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font:600 22px/1 Sora,sans-serif;letter-spacing:-.03em;text-decoration:none;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+.logo svg{width:28px;height:28px}
+.links{display:flex;gap:24px;margin-left:auto;flex-wrap:wrap}
+.links button{background:none;border:0;color:var(--mute);cursor:pointer;padding:8px 0;font-size:15px;transition:color .2s}
+.links button:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--ink);color:#1f2027;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;transition:transform .2s,background .2s}
+.btn:hover{background:var(--acc2);transform:translateY(-1px)}
+.btn:focus-visible,.links button:focus-visible,.logo:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc2);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+/* hero */
+.hero{padding-top:calc(68px + clamp(40px,7vw,96px));padding-bottom:clamp(40px,6vw,80px)}
+.hero-top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:end;margin-bottom:clamp(32px,4vw,56px)}
+.hero h1{font-size:clamp(40px,5.8vw,76px)}
+.hero h1 span{display:block;color:var(--mute)}
+.lead{font-size:18px;color:var(--mute);max-width:46ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.feedwrap{position:relative;will-change:transform}
+.feed{position:relative;border-radius:22px;overflow:hidden;background:#1d1e24;box-shadow:0 0 0 1px var(--line),0 40px 80px -40px rgba(0,0,0,.6);aspect-ratio:16/8.4;will-change:transform}
+.feed canvas,.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ticker{position:absolute;right:16px;bottom:44px;width:min(300px,42%);background:rgba(29,30,36,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
+.ticker b{display:block;font:600 13px/1.3 Sora,sans-serif;margin-bottom:6px;color:var(--ink)}
+.ticker ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ticker li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;color:var(--mute);animation:tin .45s ease both}
+.ticker li span:first-child{font-variant-numeric:tabular-nums;color:var(--acc2);white-space:nowrap}
+.ticker li span:last-child{white-space:nowrap;color:var(--ink)}
+@keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* marquee */
+.marq{border-block:1px solid var(--line);overflow:hidden;padding-block:22px;background:var(--bg2)}
+.marq-row{display:flex;gap:40px;white-space:nowrap;font:500 clamp(20px,2.6vw,32px)/1 Sora,sans-serif;letter-spacing:-.02em;color:var(--mute);will-change:transform}
+.marq-row>*{flex:none}
+.marq-row i{font-style:normal;color:var(--acc)}
+/* sticky statement */
+.scrolly{position:relative;height:320vh;background:var(--bg2)}
+.sticky{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
+.stage{position:absolute;width:100%;height:100%;will-change:transform,border-radius;overflow:hidden;background:#1d1e24}
+.stage::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(29,30,36,.25),rgba(29,30,36,.82) 75%);pointer-events:none}
+.statement{position:relative;z-index:2;max-width:1000px;padding-inline:max(5vw,16px);text-align:center}
+.statement h2{font-size:clamp(34px,5.6vw,72px);font-weight:600}
+.statement h2 .w{display:inline-block;opacity:.12;transition:opacity .35s,transform .35s;transform:translateY(10px)}
+.statement h2 .w.on{opacity:1;transform:none}
+.statement h2 .w.hl{color:var(--acc2)}
+.statement p{margin-top:24px;color:var(--mute);font-size:17px;opacity:0;transition:opacity .6s}
+.statement p.on{opacity:1}
+/* frame review */
+.review{position:relative;height:280vh}
+.review .sticky{place-items:stretch;align-content:center;gap:clamp(24px,3vw,40px)}
+.rv-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end}
+.rv-head h2{font-size:clamp(32px,4.2vw,52px)}
+.rv-head p{color:var(--mute);max-width:48ch;justify-self:end}
+.strip{display:flex;gap:20px;will-change:transform;padding-left:max(5vw,16px)}
+.frame{flex:none;width:clamp(240px,30vw,380px)}
+.frame .pic{position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#1d1e24;box-shadow:0 0 0 1px var(--line);transition:box-shadow .3s}
+.frame.cur .pic{box-shadow:0 0 0 2px var(--acc)}
+.frame .pic canvas{position:absolute;inset:0;width:100%;height:100%}
+.frame .meta{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:13px;color:var(--mute)}
+.frame .meta span:first-child{font-variant-numeric:tabular-nums;color:var(--acc2);white-space:nowrap}
+.frame .meta span:last-child{color:var(--ink);text-align:right}
+.scrub{position:relative;height:3px;background:var(--line);border-radius:3px;margin-inline:max(5vw,16px)}
+.scrub i{position:absolute;inset:0 auto 0 0;background:var(--acc);border-radius:3px;width:0}
+/* how */
+.sec-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:clamp(40px,5vw,72px)}
+.sec-h h2{font-size:clamp(32px,4.2vw,52px)}
+.sec-h p{color:var(--mute);justify-self:end;max-width:44ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.step{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:28px;display:grid;gap:14px;align-content:start}
+.step svg{width:100%;height:140px;margin-bottom:8px}
+.step h3{font-size:22px}
+.step p{color:var(--mute)}
+/* report */
+.report{background:var(--bg2)}
+.rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(32px,5vw,80px);align-items:center}
+.rep h2{font-size:clamp(32px,4.2vw,52px);margin-bottom:20px}
+.rep p{color:var(--mute);max-width:46ch}
+.card{background:var(--panel);border-radius:22px;padding:clamp(20px,3vw,32px);box-shadow:0 40px 80px -40px rgba(0,0,0,.6)}
+.card-top{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute);margin-bottom:18px;flex-wrap:wrap}
+.big{font:600 clamp(30px,4vw,44px)/1.05 Sora,sans-serif;letter-spacing:-.03em}
+.big small{display:block;font:500 15px/1.4 Inter,sans-serif;color:var(--mute);letter-spacing:0;margin-top:8px}
+.rows{display:grid;gap:14px;margin-top:26px}
+.row{display:grid;grid-template-columns:8.5em minmax(0,1fr) 4.2em;gap:14px;align-items:center;font-size:14px}
+.row .bar{height:10px;border-radius:10px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+.row .bar i{position:absolute;inset:0 auto 0 0;border-radius:10px;background:var(--acc);width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.row .bar i.over{background:var(--acc2)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+/* principles */
+.pr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3vw,48px);border-top:1px solid var(--line);padding-top:40px}
+.pr h3{font-size:20px;margin-bottom:10px}
+.pr p{color:var(--mute)}
+/* closing */
+.close{text-align:center;position:relative;overflow:hidden}
+.close h2{font-size:clamp(40px,6.4vw,84px)}
+.close p{color:var(--mute);margin:20px auto 32px;max-width:44ch;font-size:18px}
+.close .cta{justify-content:center}
+.ring{position:absolute;left:50%;top:50%;width:min(1100px,140vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:1px solid var(--line);pointer-events:none}
+.ring.r2{width:min(760px,100vw)}.ring.r3{width:min(440px,70vw);border-color:rgba(108,151,179,.3)}
+/* footer */
+footer{border-top:1px solid var(--line);padding-block:40px;font-size:14px;color:var(--mute)}
+.foot{display:flex;justify-content:space-between;gap:24px 40px;flex-wrap:wrap;align-items:flex-start}
+.foot .logo{font-size:18px}
+.foot a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--acc)}
+.legal{margin-top:28px;display:flex;justify-content:space-between;gap:12px 32px;flex-wrap:wrap;font-size:13px}
+/* waitlist view */
+#wl{display:none;min-height:100vh;padding-top:68px}
+body.wlv #main{display:none}
+body.wlv #wl{display:block}
+.wl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;padding-block:clamp(48px,7vw,110px)}
+.wl h1{font-size:clamp(48px,7vw,96px)}
+.wl .lead{margin-top:20px}
+.mini{position:relative;margin-top:36px;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#1d1e24;box-shadow:0 0 0 1px var(--line)}
+.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+form{background:var(--bg2);border:1px solid var(--line);border-radius:24px;padding:clamp(22px,3vw,36px);display:grid;gap:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
+input,select{height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#2b2c35;color:var(--ink);padding:0 14px;font-size:16px;width:100%;transition:border-color .2s}
+input::placeholder{color:#7d8595}
+input:hover,select:hover{border-color:rgba(255,255,255,.3)}
+input[aria-invalid=true]{border-color:#e5484d}
+.hint{font-size:13px;color:var(--mute)}
+.err{font-size:13px;color:#ff8f93;min-height:1em}
+form .btn{justify-content:center;width:100%;height:52px;font-size:16px}
+.done{display:none;text-align:left;gap:14px}
+.done.on{display:grid}
+.done h2{font-size:clamp(30px,3.6vw,44px)}
+.done p{color:var(--mute)}
+.done code{background:#2b2c35;border-radius:8px;padding:2px 8px;font-size:14px}
+/* crew */
+.crew{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(32px,5vw,80px);align-items:center}
+.crew h2{font-size:clamp(32px,4.2vw,52px);margin-bottom:20px}
+.crew p.t{color:var(--mute);max-width:46ch}
+.crew ul{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:10px;color:var(--mute)}
+.crew li::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:12px;vertical-align:middle}
+.roster{display:grid;gap:4px;margin-top:22px}
+.rrow{display:grid;grid-template-columns:9.5em minmax(0,1fr) 7.6em;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.rrow b{display:block;font-weight:600;color:var(--ink)}
+.rrow small{color:var(--mute);font-size:13px}
+.tl{position:relative;height:14px;border-radius:7px;background:rgba(255,255,255,.05)}
+.tl i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--acc);transform-origin:left;transform:scaleX(0);transition:transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.tl i.br{background:#f2f4f7}
+.tl.go i{transform:scaleX(1)}
+.now{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--rec);border-radius:2px}
+.pill{justify-self:end;white-space:nowrap;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(108,151,179,.22);color:var(--acc2)}
+.pill.brk{background:#f2f4f7;color:#1f2027}
+.pill.due{background:rgba(229,72,77,.18);color:#ff9a9e}
+.axis{display:grid;grid-template-columns:9.5em minmax(0,1fr) 7.6em;gap:14px;font-size:13px;color:var(--mute)}
+.axis div{display:flex;justify-content:space-between}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:14px}
+.legend span::before{content:"";display:inline-block;width:12px;height:8px;border-radius:4px;margin-right:6px;background:var(--acc)}
+.legend span.b::before{background:#f2f4f7}
+.legend span.n::before{width:2px;height:12px;background:var(--rec);vertical-align:-2px}
+/* reveal */
+.js .rv{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+.js .rv.in{opacity:1;transform:none}
+@media (max-width:900px){
+.hero-top,.rv-head,.sec-h,.rep,.wl,.crew{grid-template-columns:minmax(0,1fr)}
+.rv-head p,.sec-h p{justify-self:start}
+.steps,.pr{grid-template-columns:minmax(0,1fr)}
+.step{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+.links{display:none}
+.nav .btn{margin-left:auto}
+.feed{aspect-ratio:4/3.4}
+.ticker{position:static;width:auto;margin-top:12px;background:var(--bg2);backdrop-filter:none}
+.two{grid-template-columns:minmax(0,1fr)}
+.row{grid-template-columns:6.5em minmax(0,1fr) 3.8em}
+.rrow,.axis{grid-template-columns:6.4em minmax(0,1fr) 6.6em;gap:10px}
+.axis div span:nth-child(2),.axis div span:nth-child(4){display:none}
+}
+@media (prefers-reduced-motion:reduce){
+html{scroll-behavior:auto}
+.js .rv{opacity:1;transform:none;transition:none}
+.statement h2 .w{opacity:1;transform:none}
+.statement p{opacity:1}
+}
+</style>
+</head>
+<body>
+<nav id="nav"><div class="wrap nav">
+  <button class="logo" data-go="top" aria-label="Blepo home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9V4h5M24 4h5v5M29 23v5h-5M8 28H3v-5" fill="none" stroke="#6C97B3" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#f2f4f7" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="#9cc4dd"/></svg>blepo</button>
+  <div class="links"><button data-go="vision">Vision</button><button data-go="review-sec">Frame review</button><button data-go="how">How it works</button><button data-go="report-sec">Reports</button><button data-go="crew-sec">Team</button></div>
+  <a class="btn" href="#waitlist">Join the waitlist</a>
+</div></nav>
+
+<div id="main">
+<header class="hero wrap" id="top">
+  <div class="hero-top">
+    <h1 class="rv">See every move<span>your kitchen makes.</span></h1>
+    <div class="rv">
+      <p class="lead">Blepo turns the camera over your line into numbers you can act on: food cost by the scoop, and employee productivity by the shift. Who's in, how breaks are going, how fast the line moves.</p>
+      <div class="cta"><a class="btn" href="#waitlist">Be the first</a><button class="btn ghost" data-go="how">How it works</button></div>
+    </div>
+  </div>
+  <div class="feedwrap" id="feed"><div class="feed"><canvas id="cv-hero" aria-label="Simulated camera feed: chefs on a food line, each tracked with a detection box; hands reaching into ingredient pans are logged as scoops." role="img"></canvas></div>
+    <div class="ticker" aria-live="off"><b>Live detections · 3 on shift</b><ol id="tick"></ol></div>
+  </div>
+</header>
+
+<div class="marq" aria-label="Built for restaurants, cafés, bakeries, ghost kitchens, food production and any small business with a line"><div class="marq-row" id="marq"></div></div>
+
+<section class="scrolly" id="vision">
+  <div class="sticky">
+    <div class="stage" id="stage"><canvas id="cv-stage" role="img" aria-label="Simulated kitchen camera feed with motion detection"></canvas></div>
+    <div class="statement">
+      <h2 id="stmt">Serving any small business with AI and computer vision software.</h2>
+      <p id="stmt-p">One camera. Every motion on your line, counted and explained.</p>
+    </div>
+  </div>
+</section>
+
+<section class="review" id="review-sec">
+  <div class="sticky">
+    <div class="wrap rv-head">
+      <h2>Frame by frame, every motion reviewed.</h2>
+      <p>Blepo steps through the footage, tags each chef, hand and pan, and logs the moment a scoop happens, so you can jump straight to the frame behind any number.</p>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="scrub"><i id="scrub"></i></div>
+  </div>
+</section>
+
+<section class="band wrap" id="how">
+  <div class="sec-h">
+    <h2 class="rv">From a camera to a weekly answer.</h2>
+    <p class="rv">No scales, no tablets for your crew, no new habits. Blepo works from video and the sales data you already have.</p>
+  </div>
+  <div class="steps">
+    <article class="step rv">
+      <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="20" y="104" width="260" height="14" rx="3" fill="#444C5C"/><g fill="#6C97B3" opacity=".75"><rect x="40" y="94" width="40" height="12" rx="2"/><rect x="90" y="94" width="40" height="12" rx="2"/><rect x="140" y="94" width="40" height="12" rx="2"/><rect x="190" y="94" width="40" height="12" rx="2"/></g><path d="M150 10v34" stroke="#aab3c2" stroke-width="3"/><rect x="128" y="40" width="44" height="22" rx="6" fill="#f2f4f7"/><circle cx="150" cy="51" r="6" fill="#33343F"/><path d="M128 62 60 96M172 62l68 34" stroke="#9cc4dd" stroke-width="1.5" stroke-dasharray="4 5"/></svg>
+      <h3>Mount one camera</h3>
+      <p>Clip a camera above the line, looking straight down at the pans. Start with a phone; move to a fixed camera once it's working.</p>
+    </article>
+    <article class="step rv">
+      <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="60" y="18" width="90" height="104" rx="6" fill="none" stroke="#6C97B3" stroke-width="2"/><rect x="60" y="6" width="74" height="14" rx="3" fill="#6C97B3"/><text x="66" y="16.5" font-size="9" fill="#1f2027" font-family="Inter,sans-serif" font-weight="600">Chef 0.97</text><circle cx="105" cy="46" r="13" fill="#d9dde3"/><rect x="84" y="62" width="42" height="56" rx="10" fill="#d9dde3"/><rect x="170" y="80" width="40" height="40" rx="5" fill="none" stroke="#9cc4dd" stroke-width="2"/><circle cx="190" cy="100" r="8" fill="#8fb3cf"/><g fill="#9cc4dd"><circle cx="160" cy="88" r="2.5" opacity=".6"/><circle cx="148" cy="82" r="2" opacity=".4"/><circle cx="137" cy="78" r="1.6" opacity=".25"/></g></svg>
+      <h3>Blepo watches every motion</h3>
+      <p>Computer vision tags each chef, hand and pan, and counts scoops, breaks and time per order, frame by frame, on-site.</p>
+    </article>
+    <article class="step rv">
+      <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="40" y="14" width="220" height="112" rx="12" fill="#444C5C"/><rect x="60" y="34" width="110" height="10" rx="5" fill="#f2f4f7"/><rect x="60" y="62" width="160" height="8" rx="4" fill="#9cc4dd"/><rect x="60" y="80" width="120" height="8" rx="4" fill="#6C97B3"/><rect x="60" y="98" width="90" height="8" rx="4" fill="#6C97B3" opacity=".6"/></svg>
+      <h3>Get the numbers</h3>
+      <p>Each week: what your line used against your recipes, plus staffing, breaks and line speed, by shift.</p>
+    </article>
+  </div>
+</section>
+
+<section class="band report" id="report-sec">
+  <div class="wrap rep">
+    <div class="rv">
+      <h2>Know where the food went, not just that it's gone.</h2>
+      <p>Your food cost percentage tells you something is off. Blepo shows which ingredient, which hour and which station, and lines it up with your invoices and counts.</p>
+    </div>
+    <div class="card rv" id="card">
+      <div class="card-top"><span>Weekly report, lunch line</span><span>Example</span></div>
+      <div class="big">Chicken +18% over recipe<small>Over-portioning peaks between 12:00 and 13:00</small></div>
+      <div class="rows" id="rows"></div>
+      <p class="note">Illustrative numbers, not customer results.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap" id="crew-sec">
+  <div class="crew">
+    <div class="card rv">
+      <div class="card-top"><span>Lunch shift, today at 14:12</span><span>Example</span></div>
+      <div class="big">4 on shift, 1 on break<small>Line speed 42 s per bowl at the noon peak</small></div>
+      <div class="roster" id="roster"></div>
+      <div class="axis"><span></span><div><span>10:00</span><span>12:00</span><span>14:00</span><span>16:00</span></div><span></span></div>
+      <div class="legend"><span>Working</span><span class="b">Break</span><span class="n">Now</span></div>
+      <p class="note">Sample crew and times, for illustration.</p>
+    </div>
+    <div class="rv">
+      <h2>Employee productivity, shift by shift.</h2>
+      <p class="t">The same camera that counts scoops sees who's on the line. Blepo logs when each person starts, when breaks begin and end, and how the line keeps pace with orders.</p>
+      <ul>
+        <li>Who's in right now, and at which station</li>
+        <li>Breaks taken, how long they ran, and who's due one</li>
+        <li>Seconds per order and staffing against the rush</li>
+        <li>Alerts before a missed meal break turns into a penalty</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap">
+  <div class="pr">
+    <div class="rv"><h3>Fair to your crew</h3><p>Staff are told where cameras are and what they measure. Break tracking is built to keep breaks on time and you compliant, not to police people.</p></div>
+    <div class="rv"><h3>Video stays on-site</h3><p>Footage is processed at your location; only counts and short review clips leave it.</p></div>
+    <div class="rv"><h3>Any line, not only kitchens</h3><p>Starting with restaurants, built for any small business where work happens at a counter.</p></div>
+  </div>
+</section>
+
+<section class="band close">
+  <div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>
+  <div class="wrap" style="position:relative">
+    <h2 class="rv">Be the first to see it.</h2>
+    <p class="rv">We're opening free pilots with a small group of businesses in Los Angeles. Join the waitlist to get a spot.</p>
+    <div class="cta rv"><a class="btn" href="#waitlist">Join the waitlist</a></div>
+  </div>
+</section>
+</div>
+
+<main id="wl">
+  <div class="wrap wl">
+    <div>
+      <h1>Be the first.</h1>
+      <p class="lead">Join the Blepo waitlist. We'll reach out as pilot spots open, starting with restaurants in Los Angeles.</p>
+      <div class="mini"><canvas id="cv-mini" role="img" aria-label="Simulated camera feed"></canvas></div>
+    </div>
+    <div>
+      <form id="form" novalidate style="position:relative">
+        <div class="two">
+          <label>First name<input id="f-first" autocomplete="given-name" required></label>
+          <label>Last name<input id="f-last" autocomplete="family-name" required></label>
+        </div>
+        <label>Business name<input id="f-biz" autocomplete="organization" required></label>
+        <label>Type of business<select id="f-type"><option>Restaurant</option><option>Café or coffee bar</option><option>Bakery</option><option>Ghost kitchen</option><option>Food production</option><option>Other small business</option></select></label>
+        <label>Email<input id="f-email" type="email" autocomplete="email" inputmode="email" placeholder="name@business.com"></label>
+        <label>Phone number<input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(213) 555-0142"></label>
+        <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input id="f-site" tabindex="-1" autocomplete="off"></label></div>
+        <p class="hint">Email or phone, whichever you prefer. We only use it to contact you about Blepo, and never share it.</p>
+        <p class="err" id="f-err" role="alert"></p>
+        <button class="btn" type="submit" id="f-btn">Join the waitlist</button>
+      </form>
+      <div class="done" id="done" role="status"></div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><button class="logo" data-go="top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9V4h5M24 4h5v5M29 23v5h-5M8 28H3v-5" fill="none" stroke="#6C97B3" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#f2f4f7" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="#9cc4dd"/></svg>blepo</button><p style="margin-top:10px">Computer vision for small businesses. Los Angeles, CA.</p></div>
+      <div><p>Contact</p><p style="margin-top:6px"><a href="mailto:erdenema@usc.edu">erdenema@usc.edu</a></p></div>
+    </div>
+    <div class="legal"><span>© <span id="yr">2026</span> Blepo. All rights reserved.</span><span>Blepo™ and the Blepo logo are trademarks of Blepo.</span></div>
+  </div>
+</footer>
+
+<script>
+{
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (!RM) document.documentElement.classList.add('js');
+document.getElementById('yr').textContent = new Date().getFullYear();
+
+/* ---------- seeded random ---------- */
+const rnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;
+
+/* ---------- camera-feed scene ---------- */
+const FOODS = [['Chicken','#c9a46b',4],['Rice','#e6e1d3',6],['Black beans','#4e3b35',4],['Guacamole','#86a65c',2],['Salsa','#b4563f',2],['Lettuce','#9cbf72',1]];
+const noise = document.createElement('canvas'); noise.width = noise.height = 160;
+{ const c = noise.getContext('2d'), d = c.createImageData(160,160), r = rnd(9);
+  for (let i = 0; i < d.data.length; i += 4){ const v = r()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; }
+  c.putImageData(d,0,0); }
+const lerp = (a,b,t) => a+(b-a)*t;
+const ease = x => x<0?0:x>1?1:x*x*(3-2*x);
+
+function makeScene(seed, cam){
+  const r = rnd(seed);
+  const n = cam.chefs;
+  const chefs = Array.from({length:n},(_,i)=>({
+    base:(i+.5)/n, amp:.025+r()*.03, sp:.25+r()*.25, ph:r()*10, T:2.4+r()*1.4, off:r()*5, id:String(i+1).padStart(2,'0'),
+    skin:['#c69c7b','#8d5f45','#e0b896','#a8775a'][Math.floor(r()*4)]
+  }));
+  const specks = FOODS.map(()=>Array.from({length:14},()=>[r(),r(),.5+r()]));
+  function geo(W,H){
+    const yb=H*.56, yf=H*.8;
+    return {yb,yf,P:(u,v)=>{const y=lerp(yb,yf,v),xl=lerp(W*.05,-W*.03,v),xr=lerp(W*.95,W*1.03,v);return [lerp(xl,xr,u),y]}};
+  }
+  function state(c,t,W,H,g){
+    const s=H*.34, x=W*(c.base+Math.sin(t*c.sp+c.ph)*c.amp);
+    const k=Math.floor((t+c.off)/c.T), loc=((t+c.off)%c.T)/c.T;
+    const a = loc<.2?ease(loc/.2):loc<.45?1:loc<.65?1-ease((loc-.45)/.2):0;
+    const zone=Math.round(c.base*6-.5), pan=Math.max(0,Math.min(5,zone+((k*7+c.id.charCodeAt(1))%3)-1));
+    const tgt=g.P((pan+.5)/6,.42), side=tgt[0]>=x?1:-1;
+    const sh=[x+side*.17*s,g.yb-.42*s], rest=[x+side*.15*s,g.yb-.04*s];
+    const dip=Math.sin(Math.min(1,Math.max(0,(loc-.2)/.25))*Math.PI)*.04*s;
+    const hand=[lerp(rest[0],tgt[0],a),lerp(rest[1],tgt[1]+dip,a)];
+    return {s,x,a,pan,side,sh,hand,k,loc};
+  }
+  function draw(ctx,W,H,t,opt={}){
+    const g=geo(W,H);
+    // wall
+    let gr=ctx.createLinearGradient(0,0,0,g.yb); gr.addColorStop(0,'#3b3f4b'); gr.addColorStop(1,'#4c5262');
+    ctx.fillStyle=gr; ctx.fillRect(0,0,W,g.yb+2);
+    ctx.strokeStyle='rgba(255,255,255,.05)'; ctx.lineWidth=1;
+    const tl=Math.max(14,W/34);
+    for(let y=H*.12;y<g.yb;y+=tl*.6){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    for(let x=0;x<W;x+=tl){ctx.beginPath();ctx.moveTo(x,H*.12);ctx.lineTo(x,g.yb);ctx.stroke();}
+    // hood + lights
+    gr=ctx.createLinearGradient(0,0,0,H*.13); gr.addColorStop(0,'#24262d'); gr.addColorStop(1,'#30333c');
+    ctx.fillStyle=gr; ctx.fillRect(0,0,W,H*.13);
+    for(let i=0;i<5;i++){const lx=W*(.1+i*.2);const lg=ctx.createRadialGradient(lx,H*.13,0,lx,H*.13,H*.28);lg.addColorStop(0,'rgba(255,236,200,.22)');lg.addColorStop(1,'rgba(255,236,200,0)');ctx.fillStyle=lg;ctx.fillRect(lx-H*.3,H*.13,H*.6,H*.3);ctx.fillStyle='#fff3dc';ctx.fillRect(lx-W*.03,H*.115,W*.06,H*.012);}
+    // shelf with pots
+    ctx.fillStyle='#5b6273'; ctx.fillRect(W*.04,H*.27,W*.92,H*.012);
+    for(let i=0;i<9;i++){const px=W*(.08+i*.1),pw=W*(.035+(i%3)*.008),ph=H*(.05+(i%2)*.02);gr=ctx.createLinearGradient(px,0,px+pw,0);gr.addColorStop(0,'#8a93a3');gr.addColorStop(.5,'#c4cbd6');gr.addColorStop(1,'#6d7586');ctx.fillStyle=gr;ctx.fillRect(px,H*.27-ph,pw,ph);}
+    const st=chefs.map(c=>state(c,t,W,H,g));
+    // chefs bodies
+    chefs.forEach((c,i)=>{const{s,x}=st[i];
+      ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(x,g.yb,.3*s,.05*s,0,0,7);ctx.fill();
+      gr=ctx.createLinearGradient(x-.22*s,0,x+.22*s,0);gr.addColorStop(0,'#b9bfc9');gr.addColorStop(.45,'#e9ecf0');gr.addColorStop(1,'#a9b0bb');
+      ctx.fillStyle=gr;rr(ctx,x-.22*s,g.yb-.5*s,.44*s,.6*s,.12*s);ctx.fill();
+      ctx.fillStyle='#444C5C';rr(ctx,x-.15*s,g.yb-.3*s,.3*s,.4*s,.04*s);ctx.fill();
+      ctx.fillStyle=c.skin;ctx.fillRect(x-.04*s,g.yb-.56*s,.08*s,.08*s);
+      ctx.beginPath();ctx.arc(x,g.yb-.64*s,.1*s,0,7);ctx.fill();
+      ctx.fillStyle='#f4f5f7';ctx.fillRect(x-.085*s,g.yb-.84*s,.17*s,.14*s);
+      ctx.beginPath();ctx.arc(x-.05*s,g.yb-.85*s,.065*s,0,7);ctx.arc(x+.05*s,g.yb-.85*s,.065*s,0,7);ctx.arc(x,g.yb-.9*s,.07*s,0,7);ctx.fill();
+    });
+    // counter top
+    const q=(u0,v0,u1,v1)=>{const a=g.P(u0,v0),b=g.P(u1,v0),c=g.P(u1,v1),d=g.P(u0,v1);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.closePath();};
+    gr=ctx.createLinearGradient(0,g.yb,0,g.yf);gr.addColorStop(0,'#9aa2b0');gr.addColorStop(1,'#cfd5de');
+    ctx.fillStyle=gr;q(0,0,1,1);ctx.fill();
+    gr=ctx.createLinearGradient(0,g.yf,0,H);gr.addColorStop(0,'#7b8392');gr.addColorStop(1,'#3d424e');
+    ctx.fillStyle=gr;ctx.fillRect(0,g.yf,W,H-g.yf);
+    ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(0,g.yf,W,Math.max(1,H*.004));
+    // pans
+    const active=new Set(st.filter(o=>o.a>.6).map(o=>o.pan));
+    FOODS.forEach((f,i)=>{const u0=(i+.07)/6,u1=(i+.93)/6;
+      ctx.fillStyle='#6d7584';q(u0,.16,u1,.72);ctx.fill();
+      ctx.fillStyle=f[1];q(u0+.006,.2,u1-.006,.68);ctx.fill();
+      specks[i].forEach(([a,b,z])=>{const p=g.P(lerp(u0+.01,u1-.01,a),lerp(.24,.64,b));ctx.fillStyle='rgba(0,0,0,.14)';ctx.beginPath();ctx.ellipse(p[0],p[1],W*.006*z,H*.005*z,0,0,7);ctx.fill();});
+      if(opt.boxes!==false&&active.has(i)){ctx.strokeStyle='rgba(156,196,221,.9)';ctx.lineWidth=2;ctx.setLineDash([6,4]);q(u0,.16,u1,.72);ctx.stroke();ctx.setLineDash([]);}
+    });
+    // motion trails + arms + hands
+    chefs.forEach((c,i)=>{const o=st[i];
+      if(opt.boxes!==false&&o.a>.05){for(let k=1;k<9;k++){const p=state(c,t-k*.045,W,H,g).hand;ctx.fillStyle=`rgba(156,196,221,${.5*(1-k/9)*o.a})`;ctx.beginPath();ctx.arc(p[0],p[1],o.s*.03*(1-k/12),0,7);ctx.fill();}}
+      ctx.strokeStyle='#dfe3e8';ctx.lineCap='round';ctx.lineWidth=o.s*.075;
+      const el=[lerp(o.sh[0],o.hand[0],.5)+o.side*o.s*.04,lerp(o.sh[1],o.hand[1],.5)+o.s*.04];
+      ctx.beginPath();ctx.moveTo(...o.sh);ctx.quadraticCurveTo(el[0],el[1],o.hand[0],o.hand[1]);ctx.stroke();
+      const other=[o.x-o.side*.15*o.s,g.yb-.04*o.s];
+      ctx.beginPath();ctx.moveTo(o.x-o.side*.17*o.s,g.yb-.42*o.s);ctx.lineTo(...other);ctx.stroke();
+      ctx.fillStyle='#8fb3cf';[o.hand,other].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],o.s*.045,0,7);ctx.fill();});
+    });
+    // grade, grain, scanlines, vignette
+    ctx.fillStyle='rgba(40,62,92,.16)';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.07;const pat=ctx.createPattern(noise,'repeat');ctx.save();ctx.translate(-Math.floor(t*997%160),-Math.floor(t*613%160));ctx.fillStyle=pat;ctx.fillRect(0,0,W+160,H+160);ctx.restore();ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(0,0,0,.08)';for(let y=0;y<H;y+=3)ctx.fillRect(0,y,W,1);
+    gr=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+    // detections
+    const fs=Math.max(11,Math.min(14,W/70));
+    ctx.font=`600 ${fs}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';
+    if(opt.boxes!==false) chefs.forEach((c,i)=>{const o=st[i];
+      const bx=o.x-.27*o.s,by=g.yb-.97*o.s,bw=.54*o.s,bh=.97*o.s+(g.yf-g.yb)*.2;
+      label(ctx,bx,by,bw,bh,`Chef ${c.id} · ${(.93+((i*37+Math.floor(t*2))%6)/100).toFixed(2)}`,'#6C97B3',fs);
+      if(o.a>.55){const hs=o.s*.16;label(ctx,o.hand[0]-hs/2,o.hand[1]-hs/2,hs,hs,`Scoop · ${FOODS[o.pan][0]}`,'#9cc4dd',fs);}
+    });
+    if(opt.hud!==false) hud(ctx,W,H,t,cam,fs);
+    return st;
+  }
+  return {draw,chefs,state:(i,t,W,H)=>state(chefs[i],t,W,H,geo(W,H))};
+}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function label(ctx,x,y,w,h,txt,col,fs){
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+  const c=Math.min(w,h)*.18;ctx.lineWidth=3.5;ctx.beginPath();
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([px,py,dx,dy])=>{ctx.moveTo(px+dx*c,py);ctx.lineTo(px,py);ctx.lineTo(px,py+dy*c);});ctx.stroke();
+  const tw=ctx.measureText(txt).width+12,th=fs+8,ly=y-th<2?y:y-th;
+  ctx.fillStyle=col;ctx.fillRect(x-1,ly,tw,th);ctx.fillStyle='#16171c';ctx.fillText(txt,x+5,ly+th/2+.5);
+}
+const T0=11*3600+42*60+3;
+function clock(t){const s=T0+t,h=Math.floor(s/3600),m=Math.floor(s/60)%60,ss=(s%60);return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${ss.toFixed(2).padStart(5,'0')}`;}
+const DAY=new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'});
+function hud(ctx,W,H,t,cam,fs){
+  const m=Math.max(14,W*.025),L=Math.max(18,W*.03);
+  ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=2;ctx.beginPath();
+  [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(([x,y,dx,dy])=>{ctx.moveTo(x+dx*L,y);ctx.lineTo(x,y);ctx.lineTo(x,y+dy*L);});ctx.stroke();
+  ctx.font=`600 ${fs}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';
+  const y1=m+L*.55, y2=H-m-L*.55;
+  if(Math.floor(t*1.6)%2===0){ctx.fillStyle='#e5484d';ctx.beginPath();ctx.arc(m+L*.6,y1,fs*.38,0,7);ctx.fill();}
+  ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(`REC   ${cam.name}`,m+L*.6+fs*.8,y1);
+  ctx.textAlign='right';ctx.fillText(`${DAY}  ${clock(t)}`,W-m-L*.5,y1);
+  ctx.fillText(`${cam.fps} fps · motion on`,W-m-L*.5,y2);
+  ctx.textAlign='left';ctx.fillText(`Frame ${String(Math.floor(t*30)+cam.f0).padStart(6,'0')}`,m+L*.5,y2);
+}
+
+/* ---------- canvases ---------- */
+const views=[];
+function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return null;if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return [ctx,w,h];}
+function addView(id,scene,opt={}){const cv=document.getElementById(id);const v={cv,scene,opt,on:false,t:opt.t||0};views.push(v);
+  new IntersectionObserver(e=>{v.on=e[0].isIntersecting;},{rootMargin:'100px'}).observe(cv);return v;}
+const heroScene=makeScene(11,{name:'Cam 01 · Line',fps:30,f0:1240,chefs:3});
+const stageScene=makeScene(29,{name:'Cam 02 · Line',fps:30,f0:8805,chefs:4});
+const hv=addView('cv-hero',heroScene);
+addView('cv-stage',stageScene,{t:8});
+addView('cv-mini',makeScene(5,{name:'Cam 01 · Line',fps:30,f0:402,chefs:3}),{t:3});
+
+/* live ticker */
+const tick=document.getElementById('tick');const logged=heroScene.chefs.map(()=>-1);
+let brk=-1;const BRK=[['Chef 02','Break started','10 min'],['Chef 02','Back on line',''],['Chef 03','Meal break started','30 min'],['Chef 01','Shift started','']];
+function push(cells){const li=document.createElement('li');cells.forEach(s=>{const sp=document.createElement('span');sp.textContent=s;li.appendChild(sp);});tick.prepend(li);while(tick.children.length>4)tick.lastChild.remove();}
+function ticker(t,W,H){const bk=Math.floor((t+4)/9);if(bk!==brk&&t>1){brk=bk;const e=BRK[bk%BRK.length];push([clock(t).slice(0,8),`${e[0]} · ${e[1]}`,e[2]]);}heroScene.chefs.forEach((c,i)=>{const o=heroScene.state(i,t,W,H);if(o.loc>=.3&&o.loc<.45&&logged[i]!==o.k){logged[i]=o.k;
+  const f=FOODS[o.pan];push([clock(t).slice(0,8),`Chef ${c.id} · ${f[0]}`,`${f[2]} oz`]);}});}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+  views.forEach(v=>{if(!v.on)return;const f=fit(v.cv);if(!f)return;v.t+=dt;v.scene.draw(f[0],f[1],f[2],v.t,v.opt);if(v===hv)ticker(v.t,f[1],f[2]);});
+  requestAnimationFrame(loop);}
+if(RM){setTimeout(()=>views.forEach(v=>{const f=fit(v.cv);if(f)v.scene.draw(f[0],f[1],f[2],v.t+6,v.opt);}),300);}
+else requestAnimationFrame(loop);
+
+/* ---------- frame review strip ---------- */
+const strip=document.getElementById('strip');
+const frames=[0,1.1,2.3,3.0,4.4,5.2,6.6,7.9,8.7,10.2].map(t=>t+2.2);
+const revScene=makeScene(11,{name:'Cam 01 · Line',fps:30,f0:1240,chefs:3});
+strip.innerHTML=frames.map((t,i)=>`<div class="frame" data-i="${i}"><div class="pic"><canvas></canvas></div><div class="meta"><span></span><span></span></div></div>`).join('');
+function paintStrip(){[...strip.children].forEach((el,i)=>{const cv=el.querySelector('canvas'),f=fit(cv);if(!f)return;const st=revScene.draw(f[0],f[1],f[2],frames[i]);
+  const hit=st.map((o,j)=>[o,j]).filter(([o])=>o.a>.55);const sp=el.querySelectorAll('.meta span');
+  sp[0].textContent=`Frame ${String(Math.floor(frames[i]*30)+1240).padStart(6,'0')}`;
+  sp[1].textContent=hit.length?`Chef ${revScene.chefs[hit[0][1]].id} → ${FOODS[hit[0][0].pan][0]}`:`${st.length} chefs tracked`;});}
+setTimeout(paintStrip,200);
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(paintStrip,200);});
+document.fonts&&document.fonts.ready.then(paintStrip);
+
+/* ---------- scroll-driven motion ---------- */
+const stmt=document.getElementById('stmt');
+const words=stmt.textContent.trim().split(/\s+/);
+stmt.innerHTML=words.map(w=>`<span class="w${/^(AI|computer|vision)/.test(w)?' hl':''}">${w}</span>`).join(' ');
+const ws=[...stmt.querySelectorAll('.w')],stmtP=document.getElementById('stmt-p');
+const stage=document.getElementById('stage'),vision=document.getElementById('vision');
+const review=document.getElementById('review-sec'),scrub=document.getElementById('scrub');
+const marq=document.getElementById('marq'),feed=document.getElementById('feed'),nav=document.getElementById('nav');
+const kinds=['Restaurants','Cafés','Bakeries','Ghost kitchens','Food production','Coffee bars','Small manufacturers','Retail counters'];
+const sep='<i aria-hidden="true">◉</i>';
+marq.innerHTML=[...kinds,...kinds,...kinds].map(k=>`<span>${k}</span>${sep}`).join('');
+const prog=el=>{const r=el.getBoundingClientRect();return Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)));};
+function onScroll(){
+  const y=scrollY;nav.classList.toggle('solid',y>20);
+  if(RM)return;
+  marq.style.transform=`translateX(${-(y*.35)%(marq.scrollWidth/3)}px)`;
+  const fr=feed.getBoundingClientRect();if(fr.bottom>0)feed.style.transform=`translateY(${y*.06}px) scale(${1-Math.min(.06,y/9000)})`;
+  const p=prog(vision),sc=.62+.38*ease(p/.35),rad=28*(1-ease(p/.35));
+  stage.style.transform=`scale(${sc})`;stage.style.borderRadius=`${rad}px`;
+  const wp=(p-.3)/.45;ws.forEach((w,i)=>w.classList.toggle('on',wp*ws.length>i));stmtP.classList.toggle('on',p>.78);
+  const q=prog(review),max=strip.scrollWidth-innerWidth+Math.max(innerWidth*.05,16)*2;
+  strip.style.transform=`translateX(${-q*Math.max(0,max)}px)`;scrub.style.width=`${q*100}%`;
+  const cur=Math.min(frames.length-1,Math.floor(q*frames.length));[...strip.children].forEach((el,i)=>el.classList.toggle('cur',i===cur));
+}
+addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onScroll);onScroll();
+
+/* reveals */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.15});
+document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=`${(i%3)*.08}s`;io.observe(el);});
+
+/* report bars */
+const ROWS=[['Chicken',118],['Guacamole',109],['Rice',103],['Black beans',97],['Salsa',95]];
+const rowsEl=document.getElementById('rows');
+rowsEl.innerHTML=ROWS.map(([n,v])=>`<div class="row"><span>${n}</span><span class="bar"><i class="${v>100?'over':''}" data-w="${v/1.25}"></i></span><span class="v">${v>100?'+':''}${v-100}%</span></div>`).join('');
+const bio=new IntersectionObserver(es=>{if(es[0].isIntersecting){rowsEl.querySelectorAll('i').forEach(i=>i.style.width=i.dataset.w+'%');bio.disconnect();}},{threshold:.4});
+bio.observe(rowsEl);
+
+/* crew roster */
+const D0=10,D1=16,pct=h=>(h-D0)/(D1-D0)*100,hm=x=>{const[h,m]=x.split(':').map(Number);return h+m/60;};
+const CREW=[['Maria G.','Line, proteins','10:00','16:00',[['11:40',10],['13:45',30]],'On line',''],
+['Devon R.','Line, toppings','10:30','16:00',[['11:55',10],['13:50',30]],'On break 22m','brk'],
+['Ana L.','Prep','10:00','15:00',[['12:30',10]],'Meal break due','due'],
+['Sam K.','Expo','11:00','16:00',[['12:50',10]],'On line','']];
+const NOW=hm('14:12'),roster=document.getElementById('roster');
+roster.innerHTML=CREW.map(([n,r,a,b,brs,st,cl])=>{const s0=hm(a),e0=Math.min(hm(b),NOW);let segs=[],cur=s0;
+  brs.forEach(([bs,len])=>{const x=hm(bs);if(x>=NOW)return;segs.push(['',cur,x]);const y=Math.min(NOW,x+len/60);segs.push(['br',x,y]);cur=y;});
+  if(cur<e0)segs.push(['',cur,e0]);
+  return `<div class="rrow"><span><b>${n}</b><small>${r}</small></span><span class="tl">${segs.map(([c,x,y],i)=>`<i class="${c}" style="left:${pct(x)}%;width:${pct(y)-pct(x)}%;transition-delay:${i*.12}s"></i>`).join('')}<span class="now" style="left:${pct(NOW)}%"></span></span><span class="pill ${cl}">${st}</span></div>`;}).join('');
+const cio=new IntersectionObserver(es=>{if(es[0].isIntersecting){roster.querySelectorAll('.tl').forEach(t=>t.classList.add('go'));cio.disconnect();}},{threshold:.3});
+cio.observe(roster);
+if(RM)roster.querySelectorAll('.tl').forEach(t=>t.classList.add('go'));
+
+/* nav buttons */
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+  if(location.hash==='#waitlist'){location.hash='';route();}
+  const el=document.getElementById(b.dataset.go);if(el)setTimeout(()=>el.scrollIntoView({behavior:RM?'auto':'smooth'}),30);}));
+
+/* ---------- routing ---------- */
+function route(){const w=location.hash==='#waitlist';document.body.classList.toggle('wlv',w);if(w)scrollTo(0,0);setTimeout(onScroll,50);}
+addEventListener('hashchange',route);route();
+
+/* ---------- waitlist ---------- */
+const WAITLIST_URL='https://script.google.com/macros/s/AKfycbwoSG31NhN1IUOGBE2fRzwGEeo-eWV77YAa0881Wf293qVba1CmfHCYiE9zEPD8_kCo/exec';
+const form=document.getElementById('form'),err=document.getElementById('f-err'),done=document.getElementById('done'),btn=document.getElementById('f-btn');
+const $=id=>document.getElementById(id);
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+form.addEventListener('submit',async e=>{
+  e.preventDefault();err.textContent='';
+  const d={first:$('f-first').value.trim(),last:$('f-last').value.trim(),business:$('f-biz').value.trim(),type:$('f-type').value,email:$('f-email').value.trim(),phone:$('f-phone').value.trim()};
+  ['f-first','f-last','f-biz','f-email','f-phone'].forEach(id=>$(id).removeAttribute('aria-invalid'));
+  const miss=[['f-first',!d.first],['f-last',!d.last],['f-biz',!d.business]].filter(x=>x[1]);
+  if(miss.length){miss.forEach(([id])=>$(id).setAttribute('aria-invalid','true'));err.textContent='Please add your name and business.';$(miss[0][0]).focus();return;}
+  if(!d.email&&!d.phone){$('f-email').setAttribute('aria-invalid','true');err.textContent='Add an email or a phone number so we can reach you.';$('f-email').focus();return;}
+  if(d.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)){$('f-email').setAttribute('aria-invalid','true');err.textContent='That email doesn\'t look right.';$('f-email').focus();return;}
+  if(d.phone&&d.phone.replace(/\D/g,'').length<7){$('f-phone').setAttribute('aria-invalid','true');err.textContent='That phone number looks too short.';$('f-phone').focus();return;}
+  btn.disabled=true;btn.textContent='Saving…';
+  let saved=false;
+  try{const r=await withTimeout(fetch(WAITLIST_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...d,website:$('f-site').value,page:location.href})}),15000);
+    if(r&&r.ok){const j=await r.json().catch(()=>null);saved=!!(j&&j.ok);}}catch(x){saved=false;}
+  btn.disabled=false;btn.textContent='Join the waitlist';
+  form.style.display='none';done.classList.add('on');done.textContent='';
+  const h=document.createElement('h2'),p=document.createElement('p');
+  if(saved){h.textContent=`You're on the list, ${d.first}.`;p.textContent=`We'll contact you about pilot spots for ${d.business}. Questions in the meantime: erdenema@usc.edu.`;done.append(h,p);}
+  else{h.textContent='One more step.';p.textContent='We couldn\'t save your spot from this page. Send your details by email to hold it:';
+    const body=`Name: ${d.first} ${d.last}\nBusiness: ${d.business} (${d.type})\nEmail: ${d.email||'-'}\nPhone: ${d.phone||'-'}`;
+    const a=document.createElement('a');a.className='btn';a.href='mailto:erdenema@usc.edu?subject='+encodeURIComponent('Blepo waitlist: '+d.business)+'&body='+encodeURIComponent(body);a.textContent='Email erdenema@usc.edu';
+    const c=document.createElement('button');c.className='btn ghost';c.type='button';c.textContent='Copy my details';
+    c.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(body);c.textContent='Copied';}catch(_){c.textContent='Copy blocked: email us instead';}});
+    const row=document.createElement('div');row.className='cta';row.append(a,c);
+    const s=document.createElement('p');s.textContent='Our address, if the button doesn\'t open your mail app: erdenema@usc.edu';
+    done.append(h,p,row,s);}
+});
+}
+</script>
+</body>
+</html>
