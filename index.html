@@ -259,8 +259,8 @@ html{scroll-behavior:auto}
       <div class="cta"><a class="btn" href="#waitlist">Be the first</a><button class="btn ghost" data-go="how">How it works</button></div>
     </div>
   </div>
-  <div class="feedwrap" id="feed"><div class="feed"><canvas id="cv-hero" aria-label="Simulated camera feed: chefs on a food line, each tracked with a detection box; hands reaching into ingredient pans are logged as scoops." role="img"></canvas></div>
-    <div class="ticker" aria-live="off"><b>Live detections · 3 on shift</b><ol id="tick"></ol></div>
+  <div class="feedwrap" id="feed"><div class="feed"><canvas id="cv-hero" aria-label="Simulated camera feeds that switch between a kitchen line, where chefs scooping ingredients are tracked, and a packaging line, where workers and boxes are tracked and a box missing an insert is flagged." role="img"></canvas></div>
+    <div class="ticker" aria-live="off"><b id="tick-h">Live detections</b><ol id="tick"></ol></div>
   </div>
 </header>
 
@@ -268,9 +268,9 @@ html{scroll-behavior:auto}
 
 <section class="scrolly" id="vision">
   <div class="sticky">
-    <div class="stage" id="stage"><canvas id="cv-stage" role="img" aria-label="Simulated kitchen camera feed with motion detection"></canvas></div>
+    <div class="stage" id="stage"><canvas id="cv-stage" role="img" aria-label="Simulated camera feeds of a fulfillment line and a kitchen line with motion detection"></canvas></div>
     <div class="statement">
-      <h2 id="stmt">Serving any small business with AI and computer vision software.</h2>
+      <h2 id="stmt">A tech-forward solution for any service line or supply chain.</h2>
       <p id="stmt-p">Kitchens, packaging lines and loading docks. Every motion counted and explained.</p>
     </div>
   </div>
@@ -280,7 +280,7 @@ html{scroll-behavior:auto}
   <div class="sticky">
     <div class="wrap rv-head">
       <h2>Frame by frame, every motion reviewed.</h2>
-      <p>Blepo steps through the footage, tags each chef, hand and pan, and logs the moment a scoop happens, so you can jump straight to the frame behind any number.</p>
+      <p>Blepo steps through the footage, tags each person, hand, pan and box, and logs the moment a scoop or pack happens, so you can jump straight to the frame behind any number.</p>
     </div>
     <div class="strip" id="strip"></div>
     <div class="scrub"><i id="scrub"></i></div>
@@ -593,7 +593,97 @@ function makeScene(seed, cam){
     if(opt.hud!==false) hud(ctx,W,H,t,cam,fs);
     return st;
   }
-  return {draw,chefs,state:(i,t,W,H)=>state(chefs[i],t,W,H,geo(W,H))};
+  const logged=chefs.map(()=>-1);let brk=-1;
+  const BRK=[['Chef 02','Break started','10 min'],['Chef 02','Back on line',''],['Chef 03','Meal break started','30 min'],['Chef 01','Shift started','']];
+  function events(t,W,H){const g=geo(W,H),out=[];const bk=Math.floor((t+4)/9);
+    if(bk!==brk&&t>1){brk=bk;const e=BRK[bk%BRK.length];out.push([clock(t).slice(0,8),`${e[0]} · ${e[1]}`,e[2]]);}
+    chefs.forEach((c,i)=>{const o=state(c,t,W,H,g);if(o.loc>=.3&&o.loc<.45&&logged[i]!==o.k){logged[i]=o.k;const f=FOODS[o.pan];out.push([clock(t).slice(0,8),`Chef ${c.id} · ${f[0]}`,`${f[2]} oz`]);}});return out;}
+  function meta(t,W,H){const g=geo(W,H);const st=chefs.map(c=>state(c,t,W,H,g));const j=st.findIndex(o=>o.a>.55);
+    return j>=0?`Chef ${chefs[j].id} → ${FOODS[st[j].pan][0]}`:`${chefs.length} chefs tracked`;}
+  return {draw,chefs,events,meta,cam};
+}
+
+/* ---------- packaging-line scene ---------- */
+function makePackScene(seed,cam){
+  const r=rnd(seed);
+  const ST=[.24,.5,.76],SP=.06,GAP=.17;
+  const workers=ST.map((u,i)=>({u,id:String(i+1).padStart(2,'0'),skin:['#c69c7b','#8d5f45','#e0b896','#a8775a'][Math.floor(r()*4)],ph:r()*6}));
+  const rack=Array.from({length:60},()=>[r(),r(),r()]);
+  const missing=k=>((k%5)+5)%5===2;
+  const geo=(W,H)=>{const yb=H*.55,yf=H*.8;return {yb,yf,P:(u,v)=>{const y=lerp(yb,yf,v),xl=lerp(-W*.02,-W*.08,v),xr=lerp(W*1.02,W*1.08,v);return [lerp(xl,xr,u),y];}};};
+  function boxes(t){const base=t*SP,out=[];for(let k=Math.ceil((base-1.15)/GAP);k<=Math.floor((base+.15)/GAP);k++){out.push({k,u:base-k*GAP,id:1400+k,miss:missing(k)});}return out;}
+  function wstate(w,i,t,W,H,g,bx){const s=H*.33,x=W*w.u+Math.sin(t*.6+w.ph)*W*.006;
+    let best=null,d=1;bx.forEach(b=>{if(i===2&&b.miss)return;const dd=Math.abs(b.u-w.u);if(dd<d){d=dd;best=b;}});
+    const a=d<.07?ease(1-d/.07):0;const tgt=best?g.P(best.u,.46):[x,g.yb];const side=tgt[0]>=x?1:-1;
+    const sh=[x+side*.17*s,g.yb-.42*s],rest=[x+side*.15*s,g.yb-.04*s];
+    return {s,x,a,side,sh,hand:[lerp(rest[0],tgt[0],a),lerp(rest[1],tgt[1],a)],box:best};}
+  function draw(ctx,W,H,t,opt={}){
+    const g=geo(W,H),q=(u0,v0,u1,v1)=>{const a=g.P(u0,v0),b=g.P(u1,v0),c=g.P(u1,v1),d=g.P(u0,v1);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(...c);ctx.lineTo(...d);ctx.closePath();};
+    let gr=ctx.createLinearGradient(0,0,0,g.yb);gr.addColorStop(0,'#2c2f38');gr.addColorStop(1,'#3e4352');ctx.fillStyle=gr;ctx.fillRect(0,0,W,g.yb+2);
+    // racking with stock
+    const lv=[H*.2,H*.32,H*.44];
+    ctx.fillStyle='#55606f';for(let x=W*.02;x<W;x+=W*.16)ctx.fillRect(x,H*.1,Math.max(3,W*.006),g.yb-H*.1);
+    lv.forEach((y,li)=>{ctx.fillStyle='#6C97B3';ctx.globalAlpha=.55;ctx.fillRect(0,y,W,Math.max(2,H*.008));ctx.globalAlpha=1;
+      for(let j=0;j<20;j++){const [a,b,c]=rack[li*20+j];const bw=W*(.035+a*.03),bh=H*(.05+b*.04),bx=W*(j*.05+c*.01);
+        ctx.fillStyle=b>.5?'#8a7458':'#76644d';ctx.fillRect(bx,y-bh,bw,bh);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(bx,y-bh,bw,bh*.18);}});
+    for(let i=0;i<4;i++){const lx=W*(.12+i*.25);const lg=ctx.createRadialGradient(lx,0,0,lx,0,H*.5);lg.addColorStop(0,'rgba(235,244,255,.2)');lg.addColorStop(1,'rgba(235,244,255,0)');ctx.fillStyle=lg;ctx.fillRect(lx-H*.5,0,H,H*.5);ctx.fillStyle='#eef4fb';ctx.fillRect(lx-W*.05,H*.02,W*.1,H*.01);}
+    const bx=boxes(t),ws=workers.map((w,i)=>wstate(w,i,t,W,H,g,bx));
+    // worker bodies
+    workers.forEach((w,i)=>{const o=ws[i],s=o.s,x=o.x;
+      ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(x,g.yb,.3*s,.05*s,0,0,7);ctx.fill();
+      ctx.fillStyle='#7b8496';rr(ctx,x-.22*s,g.yb-.5*s,.44*s,.6*s,.12*s);ctx.fill();
+      ctx.fillStyle='#444C5C';rr(ctx,x-.17*s,g.yb-.48*s,.34*s,.58*s,.06*s);ctx.fill();
+      ctx.fillStyle='#d9dde3';ctx.fillRect(x-.17*s,g.yb-.26*s,.34*s,.035*s);ctx.fillRect(x-.17*s,g.yb-.16*s,.34*s,.035*s);
+      ctx.fillStyle=w.skin;ctx.fillRect(x-.04*s,g.yb-.56*s,.08*s,.08*s);ctx.beginPath();ctx.arc(x,g.yb-.64*s,.1*s,0,7);ctx.fill();
+      ctx.fillStyle='#bcd6e8';ctx.beginPath();ctx.ellipse(x,g.yb-.7*s,.115*s,.07*s,0,Math.PI,0);ctx.fill();});
+    // belt
+    gr=ctx.createLinearGradient(0,g.yb,0,g.yf);gr.addColorStop(0,'#2a2c33');gr.addColorStop(1,'#3b3e48');ctx.fillStyle=gr;q(0,0,1,1);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=2;for(let i=0;i<26;i++){const u=((i/25)+t*SP)%1.04-.02;const a=g.P(u,0),b=g.P(u,1);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();}
+    ctx.fillStyle='#9aa2b0';ctx.fillRect(0,g.yb-H*.012,W,H*.012);
+    gr=ctx.createLinearGradient(0,g.yf,0,H);gr.addColorStop(0,'#6b7485');gr.addColorStop(1,'#2b2f38');ctx.fillStyle=gr;ctx.fillRect(0,g.yf,W,H-g.yf);
+    ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(0,g.yf,W,Math.max(1,H*.004));
+    // station markers
+    ctx.setLineDash([5,6]);ctx.strokeStyle='rgba(156,196,221,.35)';ctx.lineWidth=1.5;ST.forEach(u=>{const a=g.P(u,.04),b=g.P(u,.96);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();});ctx.setLineDash([]);
+    // boxes
+    bx.forEach(b=>{const u=b.u,w=.05,closed=u>ST[2]+.02&&!b.miss;
+      const f0=g.P(u-w,.76),f1=g.P(u+w,.76),fh=H*.035;ctx.fillStyle='#9c7a56';ctx.fillRect(f0[0],f0[1],f1[0]-f0[0],fh);
+      ctx.fillStyle=closed?'#cfa97f':'#c4a07a';q(u-w,.16,u+w,.76);ctx.fill();
+      if(closed){ctx.fillStyle='#e3d3b4';q(u-.007,.16,u+.007,.76);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=1;const m0=g.P(u-w,.46),m1=g.P(u+w,.46);ctx.beginPath();ctx.moveTo(...m0);ctx.lineTo(...m1);ctx.stroke();}
+      else{ctx.fillStyle='#86684a';q(u-w+.006,.22,u+w-.006,.7);ctx.fill();
+        if(u>ST[0]+.01){ctx.fillStyle='#6C97B3';q(u-.036,.3,u+.006,.62);ctx.fill();ctx.fillStyle='rgba(255,255,255,.25)';q(u-.036,.3,u+.006,.36);ctx.fill();}
+        if(u>ST[1]+.01&&!b.miss){ctx.fillStyle='#f2f4f7';q(u+.012,.28,u+.036,.64);ctx.fill();}}});
+    // arms
+    ws.forEach(o=>{ctx.strokeStyle='#7b8496';ctx.lineCap='round';ctx.lineWidth=o.s*.075;
+      const el=[lerp(o.sh[0],o.hand[0],.5)+o.side*o.s*.04,lerp(o.sh[1],o.hand[1],.5)+o.s*.04];
+      ctx.beginPath();ctx.moveTo(...o.sh);ctx.quadraticCurveTo(el[0],el[1],o.hand[0],o.hand[1]);ctx.stroke();
+      const other=[o.x-o.side*.15*o.s,g.yb-.04*o.s];ctx.beginPath();ctx.moveTo(o.x-o.side*.17*o.s,g.yb-.42*o.s);ctx.lineTo(...other);ctx.stroke();
+      ctx.fillStyle='#2f3440';[o.hand,other].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],o.s*.045,0,7);ctx.fill();});});
+    // grade, grain, scanlines, vignette
+    ctx.fillStyle='rgba(40,62,92,.16)';ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.07;const pat=ctx.createPattern(noise,'repeat');ctx.save();ctx.translate(-Math.floor(t*997%160),-Math.floor(t*613%160));ctx.fillStyle=pat;ctx.fillRect(0,0,W+160,H+160);ctx.restore();ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(0,0,0,.08)';for(let y=0;y<H;y+=3)ctx.fillRect(0,y,W,1);
+    gr=ctx.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,W*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=gr;ctx.fillRect(0,0,W,H);
+    const fs=Math.max(11,Math.min(14,W/70));ctx.font=`600 ${fs}px Inter,system-ui,sans-serif`;ctx.textBaseline='middle';
+    if(opt.boxes!==false){
+      workers.forEach((w,i)=>{const o=ws[i];label(ctx,o.x-.27*o.s,g.yb-.8*o.s,.54*o.s,.8*o.s+(g.yf-g.yb)*.15,`Worker ${w.id} · ${(.94+((i*29+Math.floor(t*2))%5)/100).toFixed(2)}`,'#6C97B3',fs);});
+      bx.forEach(b=>{if(b.u<.56||b.u>.97)return;const a=g.P(b.u-.055,.12),c=g.P(b.u+.055,.8);
+        label(ctx,a[0],a[1],c[0]-a[0],c[1]-a[1]+H*.035,b.miss?`Missing insert · 0.9${((b.k%7)+7)%7}`:`Pass · 0.9${(((b.k*3)%7)+7)%7+2}`,b.miss?'#e5484d':'#9cc4dd',fs);});
+    }
+    if(opt.hud!==false)hud(ctx,W,H,t,cam,fs);
+  }
+  const logged=new Set();
+  function events(t){const out=[];boxes(t).forEach(b=>{if(b.u>=.8&&b.u<1&&!logged.has(b.k)){logged.add(b.k);out.push([clock(t).slice(0,8),`Box ${b.id} · ${b.miss?'Missing insert':'Packed'}`,b.miss?'flagged':'pass']);}});return out;}
+  function meta(t,W,H){const g=geo(W,H),bx=boxes(t);const m=bx.find(b=>b.miss&&b.u>.56&&b.u<.97);if(m)return `Box ${m.id} → Missing insert`;
+    const ws=workers.map((w,i)=>wstate(w,i,t,W,H,g,bx));const j=ws.findIndex(o=>o.a>.55&&o.box);return j>=0?`Worker ${workers[j].id} → Box ${ws[j].box.id}`:`${workers.length} workers tracked`;}
+  return {draw,events,meta,cam};
+}
+
+/* ---------- switches between cameras ---------- */
+function makeSwitch(scenes,period){
+  const cur=t=>scenes[Math.floor(t/period)%scenes.length];
+  function draw(ctx,W,H,t,opt){cur(t).draw(ctx,W,H,t,opt);const ph=t%period;const f=ph<.35?1-ph/.35:ph>period-.25?(ph-(period-.25))/.25:0;
+    if(f>0){ctx.fillStyle=`rgba(16,17,22,${(f*.9).toFixed(3)})`;ctx.fillRect(0,0,W,H);}}
+  return {draw,events:(t,W,H)=>cur(t).events(t,W,H),cur};
 }
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function label(ctx,x,y,w,h,txt,col,fs){
@@ -624,18 +714,17 @@ const views=[];
 function fit(cv){const d=Math.min(2,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return null;if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d);}const ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return [ctx,w,h];}
 function addView(id,scene,opt={}){const cv=document.getElementById(id);const v={cv,scene,opt,on:false,t:opt.t||0};views.push(v);
   new IntersectionObserver(e=>{v.on=e[0].isIntersecting;},{rootMargin:'100px'}).observe(cv);return v;}
-const heroScene=makeScene(11,{name:'Cam 01 · Line',fps:30,f0:1240,chefs:3});
-const stageScene=makeScene(29,{name:'Cam 02 · Line',fps:30,f0:8805,chefs:4});
+const heroScene=makeSwitch([makeScene(11,{name:'Cam 01 · Kitchen line',fps:30,f0:1240,chefs:3}),makePackScene(7,{name:'Cam 04 · Packing line',fps:30,f0:5120})],9);
+const stageScene=makeSwitch([makePackScene(23,{name:'Cam 06 · Fulfillment line',fps:30,f0:20480}),makeScene(29,{name:'Cam 02 · Kitchen line',fps:30,f0:8805,chefs:4})],7);
 const hv=addView('cv-hero',heroScene);
-addView('cv-stage',stageScene,{t:8});
-addView('cv-mini',makeScene(5,{name:'Cam 01 · Line',fps:30,f0:402,chefs:3}),{t:3});
+addView('cv-stage',stageScene,{t:0.5});
+addView('cv-mini',makeSwitch([makePackScene(5,{name:'Cam 03 · Packing line',fps:30,f0:402}),makeScene(5,{name:'Cam 01 · Kitchen line',fps:30,f0:402,chefs:3})],8),{t:0.5});
 
 /* live ticker */
-const tick=document.getElementById('tick');const logged=heroScene.chefs.map(()=>-1);
-let brk=-1;const BRK=[['Chef 02','Break started','10 min'],['Chef 02','Back on line',''],['Chef 03','Meal break started','30 min'],['Chef 01','Shift started','']];
+const tick=document.getElementById('tick'),tickHead=document.getElementById('tick-h');let lastCam='';
 function push(cells){const li=document.createElement('li');cells.forEach(s=>{const sp=document.createElement('span');sp.textContent=s;li.appendChild(sp);});tick.prepend(li);while(tick.children.length>4)tick.lastChild.remove();}
-function ticker(t,W,H){const bk=Math.floor((t+4)/9);if(bk!==brk&&t>1){brk=bk;const e=BRK[bk%BRK.length];push([clock(t).slice(0,8),`${e[0]} · ${e[1]}`,e[2]]);}heroScene.chefs.forEach((c,i)=>{const o=heroScene.state(i,t,W,H);if(o.loc>=.3&&o.loc<.45&&logged[i]!==o.k){logged[i]=o.k;
-  const f=FOODS[o.pan];push([clock(t).slice(0,8),`Chef ${c.id} · ${f[0]}`,`${f[2]} oz`]);}});}
+function ticker(t,W,H){const sc=heroScene.cur(t);if(sc.cam.name!==lastCam){lastCam=sc.cam.name;tick.textContent='';tickHead.textContent=`Live detections · ${sc.cam.name}`;}
+  sc.events(t,W,H).forEach(push);}
 
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -646,13 +735,13 @@ else requestAnimationFrame(loop);
 
 /* ---------- frame review strip ---------- */
 const strip=document.getElementById('strip');
-const frames=[0,1.1,2.3,3.0,4.4,5.2,6.6,7.9,8.7,10.2].map(t=>t+2.2);
-const revScene=makeScene(11,{name:'Cam 01 · Line',fps:30,f0:1240,chefs:3});
+const revK=makeScene(11,{name:'Cam 01 · Kitchen line',fps:30,f0:1240,chefs:3}),revP=makePackScene(7,{name:'Cam 04 · Packing line',fps:30,f0:5120});
+const frames=[[revK,2.2],[revP,9.4],[revK,4.5],[revP,12.1],[revK,6.6],[revP,15.3],[revK,8.8],[revP,18.2],[revK,10.9],[revP,21.4]];
 strip.innerHTML=frames.map((t,i)=>`<div class="frame" data-i="${i}"><div class="pic"><canvas></canvas></div><div class="meta"><span></span><span></span></div></div>`).join('');
-function paintStrip(){[...strip.children].forEach((el,i)=>{const cv=el.querySelector('canvas'),f=fit(cv);if(!f)return;const st=revScene.draw(f[0],f[1],f[2],frames[i]);
-  const hit=st.map((o,j)=>[o,j]).filter(([o])=>o.a>.55);const sp=el.querySelectorAll('.meta span');
-  sp[0].textContent=`Frame ${String(Math.floor(frames[i]*30)+1240).padStart(6,'0')}`;
-  sp[1].textContent=hit.length?`Chef ${revScene.chefs[hit[0][1]].id} → ${FOODS[hit[0][0].pan][0]}`:`${st.length} chefs tracked`;});}
+function paintStrip(){[...strip.children].forEach((el,i)=>{const cv=el.querySelector('canvas'),f=fit(cv);if(!f)return;const [sc,t]=frames[i];sc.draw(f[0],f[1],f[2],t);
+  const sp=el.querySelectorAll('.meta span');
+  sp[0].textContent=`Frame ${String(Math.floor(t*30)+sc.cam.f0).padStart(6,'0')}`;
+  sp[1].textContent=sc.meta(t,f[1],f[2]);});}
 setTimeout(paintStrip,200);
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(paintStrip,200);});
 document.fonts&&document.fonts.ready.then(paintStrip);
@@ -660,7 +749,7 @@ document.fonts&&document.fonts.ready.then(paintStrip);
 /* ---------- scroll-driven motion ---------- */
 const stmt=document.getElementById('stmt');
 const words=stmt.textContent.trim().split(/\s+/);
-stmt.innerHTML=words.map(w=>`<span class="w${/^(AI|computer|vision)/.test(w)?' hl':''}">${w}</span>`).join(' ');
+stmt.innerHTML=words.map(w=>`<span class="w${/^(tech-forward|service|supply)/.test(w)?' hl':''}">${w}</span>`).join(' ');
 const ws=[...stmt.querySelectorAll('.w')],stmtP=document.getElementById('stmt-p');
 const stage=document.getElementById('stage'),vision=document.getElementById('vision');
 const review=document.getElementById('review-sec'),scrub=document.getElementById('scrub');
