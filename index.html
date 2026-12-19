@@ -196,11 +196,30 @@ form .btn{justify-content:center;width:100%;height:52px;font-size:16px}
 .extra{border-top:1px solid var(--line);padding-top:18px}
 .extra b{display:block;font:600 17px/1.3 Sora,sans-serif;margin-bottom:6px}
 .extra p{color:var(--mute);font-size:15px}
+/* industries */
+.inds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.ind{background:var(--bg2);border:1px solid var(--line);border-radius:22px;padding:30px;display:grid;gap:16px;align-content:start}
+.ind svg{width:100%;height:150px}
+.ind h3{font-size:24px}
+.ind p{color:var(--mute)}
+.ind ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ind li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px}
+.ind li::before{content:"";width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--acc)}
+.qa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(32px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
+.qa h2{font-size:clamp(32px,4.2vw,52px);margin-bottom:20px}
+.qa p{color:var(--mute);max-width:46ch}
+.qa .belt{background:#1d1e24;border-radius:22px;box-shadow:0 0 0 1px var(--line);padding:20px;overflow:hidden}
+.qa .belt svg{width:100%;height:auto;display:block}
+.founder{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(32px,5vw,80px);align-items:start;border-top:1px solid var(--line);padding-top:clamp(40px,5vw,64px)}
+.founder h2{font-size:clamp(28px,3.4vw,40px)}
+.founder blockquote{margin:0;font-size:clamp(18px,1.6vw,21px);line-height:1.6;color:var(--ink)}
+.founder blockquote p+p{margin-top:16px}
+.founder cite{display:block;margin-top:20px;font-style:normal;color:var(--mute);font-size:15px}
 /* reveal */
 .js .rv{opacity:0;transform:translateY(36px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
 .js .rv.in{opacity:1;transform:none}
 @media (max-width:900px){
-.hero-top,.rv-head,.sec-h,.rep,.wl,.crew{grid-template-columns:minmax(0,1fr)}
+.hero-top,.rv-head,.sec-h,.rep,.wl,.crew,.inds,.qa,.founder{grid-template-columns:minmax(0,1fr)}
 .rv-head p,.sec-h p{justify-self:start}
 .steps,.pr,.plans{grid-template-columns:minmax(0,1fr)}
 .extras{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -227,16 +246,16 @@ html{scroll-behavior:auto}
 <body>
 <nav id="nav"><div class="wrap nav">
   <button class="logo" data-go="top" aria-label="Blepo home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9V4h5M24 4h5v5M29 23v5h-5M8 28H3v-5" fill="none" stroke="#6C97B3" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#f2f4f7" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="#9cc4dd"/></svg>blepo</button>
-  <div class="links"><button data-go="vision">Vision</button><button data-go="review-sec">Frame review</button><button data-go="how">How it works</button><button data-go="report-sec">Reports</button><button data-go="crew-sec">Team</button><button data-go="pricing">Pricing</button></div>
+  <div class="links"><button data-go="vision">Vision</button><button data-go="industries">Industries</button><button data-go="how">How it works</button><button data-go="report-sec">Reports</button><button data-go="crew-sec">Team</button><button data-go="pricing">Pricing</button></div>
   <a class="btn" href="#waitlist">Join the waitlist</a>
 </div></nav>
 
 <div id="main">
 <header class="hero wrap" id="top">
   <div class="hero-top">
-    <h1 class="rv">See every move<span>your kitchen makes.</span></h1>
+    <h1 class="rv">See every move<span>on your line.</span></h1>
     <div class="rv">
-      <p class="lead">Blepo turns the camera over your line into numbers you can act on: food cost by the scoop, and employee productivity by the shift. Who's in, how breaks are going, how fast the line moves.</p>
+      <p class="lead">Computer vision for restaurants and supply-chain operators. Blepo's cameras watch kitchens and packaging lines to track workflows, measure waste and flag quality problems before they reach your customers or your bottom line.</p>
       <div class="cta"><a class="btn" href="#waitlist">Be the first</a><button class="btn ghost" data-go="how">How it works</button></div>
     </div>
   </div>
@@ -245,14 +264,14 @@ html{scroll-behavior:auto}
   </div>
 </header>
 
-<div class="marq" aria-label="Built for restaurants, cafés, bakeries, ghost kitchens, food production and any small business with a line"><div class="marq-row" id="marq"></div></div>
+<div class="marq" aria-label="Built for restaurants, packaging lines, co-packers, warehouses, distribution centers and food production"><div class="marq-row" id="marq"></div></div>
 
 <section class="scrolly" id="vision">
   <div class="sticky">
     <div class="stage" id="stage"><canvas id="cv-stage" role="img" aria-label="Simulated kitchen camera feed with motion detection"></canvas></div>
     <div class="statement">
       <h2 id="stmt">Serving any small business with AI and computer vision software.</h2>
-      <p id="stmt-p">One camera. Every motion on your line, counted and explained.</p>
+      <p id="stmt-p">Kitchens, packaging lines and loading docks. Every motion counted and explained.</p>
     </div>
   </div>
 </section>
@@ -277,18 +296,59 @@ html{scroll-behavior:auto}
     <article class="step rv">
       <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="20" y="104" width="260" height="14" rx="3" fill="#444C5C"/><g fill="#6C97B3" opacity=".75"><rect x="40" y="94" width="40" height="12" rx="2"/><rect x="90" y="94" width="40" height="12" rx="2"/><rect x="140" y="94" width="40" height="12" rx="2"/><rect x="190" y="94" width="40" height="12" rx="2"/></g><path d="M150 10v34" stroke="#aab3c2" stroke-width="3"/><rect x="128" y="40" width="44" height="22" rx="6" fill="#f2f4f7"/><circle cx="150" cy="51" r="6" fill="#33343F"/><path d="M128 62 60 96M172 62l68 34" stroke="#9cc4dd" stroke-width="1.5" stroke-dasharray="4 5"/></svg>
       <h3>Mount one camera</h3>
-      <p>Clip a camera above the line, looking straight down at the pans. Start with a phone; move to a fixed camera once it's working.</p>
+      <p>We mount a camera above the line or packing station, looking straight down at the work. No scales, sensors or new habits for your crew.</p>
     </article>
     <article class="step rv">
       <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="60" y="18" width="90" height="104" rx="6" fill="none" stroke="#6C97B3" stroke-width="2"/><rect x="60" y="6" width="74" height="14" rx="3" fill="#6C97B3"/><text x="66" y="16.5" font-size="9" fill="#1f2027" font-family="Inter,sans-serif" font-weight="600">Chef 0.97</text><circle cx="105" cy="46" r="13" fill="#d9dde3"/><rect x="84" y="62" width="42" height="56" rx="10" fill="#d9dde3"/><rect x="170" y="80" width="40" height="40" rx="5" fill="none" stroke="#9cc4dd" stroke-width="2"/><circle cx="190" cy="100" r="8" fill="#8fb3cf"/><g fill="#9cc4dd"><circle cx="160" cy="88" r="2.5" opacity=".6"/><circle cx="148" cy="82" r="2" opacity=".4"/><circle cx="137" cy="78" r="1.6" opacity=".25"/></g></svg>
       <h3>Blepo watches every motion</h3>
-      <p>Computer vision tags each chef, hand and pan, and counts scoops, breaks and time per order, frame by frame, on-site.</p>
+      <p>Computer vision recognizes people, hands, products and stations, and logs each scoop, pack, break and handoff, frame by frame, on-site.</p>
     </article>
     <article class="step rv">
       <svg viewBox="0 0 300 140" aria-hidden="true"><rect x="40" y="14" width="220" height="112" rx="12" fill="#444C5C"/><rect x="60" y="34" width="110" height="10" rx="5" fill="#f2f4f7"/><rect x="60" y="62" width="160" height="8" rx="4" fill="#9cc4dd"/><rect x="60" y="80" width="120" height="8" rx="4" fill="#6C97B3"/><rect x="60" y="98" width="90" height="8" rx="4" fill="#6C97B3" opacity=".6"/></svg>
       <h3>Get the numbers</h3>
-      <p>Each week: what your line used against your recipes, plus staffing, breaks and line speed, by shift.</p>
+      <p>Staffing coverage, bottlenecks, losses and quality flags, by line and by shift, with the frames behind every number.</p>
     </article>
+  </div>
+</section>
+
+<section class="band wrap" id="industries">
+  <div class="sec-h">
+    <h2 class="rv">From the kitchen line to the packaging line.</h2>
+    <p class="rv">The same cameras and models work wherever people, products and stations meet. Blepo starts with two kinds of operators.</p>
+  </div>
+  <div class="inds">
+    <article class="ind rv">
+      <svg viewBox="0 0 360 150" aria-hidden="true"><rect x="10" y="96" width="340" height="18" rx="4" fill="#444C5C"/><g fill="#6C97B3"><rect x="26" y="84" width="52" height="16" rx="3"/><rect x="88" y="84" width="52" height="16" rx="3" opacity=".8"/><rect x="150" y="84" width="52" height="16" rx="3" opacity=".6"/><rect x="212" y="84" width="52" height="16" rx="3" opacity=".8"/><rect x="274" y="84" width="52" height="16" rx="3"/></g><circle cx="120" cy="42" r="13" fill="#d9dde3"/><rect x="104" y="16" width="32" height="14" rx="4" fill="#f2f4f7"/><rect x="98" y="58" width="44" height="38" rx="10" fill="#d9dde3"/><rect x="92" y="10" width="56" height="94" rx="4" fill="none" stroke="#6C97B3" stroke-width="2"/><rect x="196" y="70" width="34" height="34" rx="4" fill="none" stroke="#9cc4dd" stroke-width="2"/><circle cx="213" cy="88" r="7" fill="#8fb3cf"/><path d="M142 70 Q180 60 206 84" stroke="#dfe3e8" stroke-width="7" fill="none" stroke-linecap="round"/></svg>
+      <h3>Restaurants and food service</h3>
+      <p>Know where food, labor and time go on every shift.</p>
+      <ul><li>Food cost by the scoop, matched to what you sold</li><li>Measured losses, like ounces of chicken discarded</li><li>Staffing coverage, breaks and line speed at the rush</li></ul>
+    </article>
+    <article class="ind rv">
+      <svg viewBox="0 0 360 150" aria-hidden="true"><rect x="10" y="100" width="340" height="14" rx="7" fill="#444C5C"/><g fill="#33343F"><circle cx="30" cy="107" r="4"/><circle cx="90" cy="107" r="4"/><circle cx="150" cy="107" r="4"/><circle cx="210" cy="107" r="4"/><circle cx="270" cy="107" r="4"/><circle cx="330" cy="107" r="4"/></g><g fill="#c4a882"><rect x="30" y="64" width="48" height="36" rx="3"/><rect x="118" y="64" width="48" height="36" rx="3"/><rect x="206" y="64" width="48" height="36" rx="3"/><rect x="294" y="64" width="48" height="36" rx="3" opacity=".6"/></g><g stroke="#a88b62" stroke-width="2"><path d="M30 76h48M118 76h48M206 76h48"/></g><rect x="200" y="56" width="60" height="50" rx="4" fill="none" stroke="#e5484d" stroke-width="2"/><rect x="200" y="36" width="96" height="16" rx="3" fill="#e5484d"/><text x="206" y="47.5" font-size="10" fill="#fff" font-family="Inter,sans-serif" font-weight="600">Missing insert</text><rect x="24" y="56" width="60" height="50" rx="4" fill="none" stroke="#6C97B3" stroke-width="2"/><rect x="112" y="56" width="60" height="50" rx="4" fill="none" stroke="#6C97B3" stroke-width="2"/></svg>
+      <h3>Supply chain and packaging</h3>
+      <p>See throughput, bottlenecks and errors on packaging and fulfillment lines.</p>
+      <ul><li>Flags missing components before a pack ships</li><li>Throughput, idle time and bottlenecks by station</li><li>Staffing coverage across shifts and lines</li></ul>
+    </article>
+  </div>
+  <div class="qa">
+    <div class="rv">
+      <h2>Show it what good looks like.</h2>
+      <p>For quality assurance, you give Blepo examples of products that meet your standard. It compares every item on the line against them and flags the ones that may fall short, so your staff review those first.</p>
+    </div>
+    <div class="belt rv" role="img" aria-label="Packages on a conveyor; most are marked as passing, one is flagged for staff review">
+      <svg viewBox="0 0 560 220"><rect x="0" y="150" width="560" height="22" rx="11" fill="#444C5C"/><g id="qa-boxes"></g><text x="0" y="206" font-size="13" fill="#aab3c2" font-family="Inter,sans-serif">Reference: 3 approved examples</text><text x="560" y="206" text-anchor="end" font-size="13" fill="#aab3c2" font-family="Inter,sans-serif">1 of 6 flagged for review</text></svg>
+    </div>
+  </div>
+</section>
+
+<section class="band wrap" id="founder">
+  <div class="founder">
+    <h2 class="rv">Why I'm building Blepo</h2>
+    <blockquote class="rv">
+      <p>Working on computer-vision systems for Walmart's self-checkout product line showed me how cameras and machine learning can help businesses understand what's happening on the ground.</p>
+      <p>I'm building Blepo to give business owners a clearer view of where labor, materials and quality are slipping, so they can fix problems before they affect customers or the bottom line.</p>
+      <cite>Debra Erdenemandakh, founder</cite>
+    </blockquote>
   </div>
 </section>
 
@@ -334,7 +394,7 @@ html{scroll-behavior:auto}
   <div class="pr">
     <div class="rv"><h3>Fair to your crew</h3><p>Staff are told where cameras are and what they measure. Break tracking is built to keep breaks on time and you compliant, not to police people.</p></div>
     <div class="rv"><h3>Video stays on-site</h3><p>Footage is processed at your location; only counts and short review clips leave it.</p></div>
-    <div class="rv"><h3>Any line, not only kitchens</h3><p>Starting with restaurants, built for any small business where work happens at a counter.</p></div>
+    <div class="rv"><h3>Kitchens to loading docks</h3><p>One platform for restaurant lines, packaging lines and warehouses, wherever work happens at a counter or a conveyor.</p></div>
   </div>
 </section>
 
@@ -367,6 +427,7 @@ html{scroll-behavior:auto}
       <a class="btn ghost" href="#waitlist">Join the waitlist</a>
     </article>
   </div>
+  <p class="rv" style="color:var(--mute);margin-top:20px">Running packaging, warehouse or production lines? Pricing is per line, with the same hardware included. Email <a href="mailto:erdenema@usc.edu">erdenema@usc.edu</a> for a quote.</p>
   <div class="extras">
     <div class="extra rv"><b>Extra cameras</b><p>$56 per camera per month, for a prep line or a second line.</p></div>
     <div class="extra rv"><b>Pay yearly, save up to 15%</b><p>Or go month to month with a one-time setup fee.</p></div>
@@ -389,7 +450,7 @@ html{scroll-behavior:auto}
   <div class="wrap wl">
     <div>
       <h1>Be the first.</h1>
-      <p class="lead">Join the Blepo waitlist. We'll reach out as pilot spots open, starting with restaurants in Los Angeles.</p>
+      <p class="lead">Join the Blepo waitlist. We'll reach out as pilot spots open, starting with restaurants and packaging lines in Los Angeles.</p>
       <div class="mini"><canvas id="cv-mini" role="img" aria-label="Simulated camera feed"></canvas></div>
     </div>
     <div>
@@ -399,7 +460,7 @@ html{scroll-behavior:auto}
           <label>Last name<input id="f-last" autocomplete="family-name" required></label>
         </div>
         <label>Business name<input id="f-biz" autocomplete="organization" required></label>
-        <label>Type of business<select id="f-type"><option>Restaurant</option><option>Café or coffee bar</option><option>Bakery</option><option>Ghost kitchen</option><option>Food production</option><option>Other small business</option></select></label>
+        <label>Type of business<select id="f-type"><option>Restaurant</option><option>Café or coffee bar</option><option>Bakery</option><option>Ghost kitchen</option><option>Food production or co-packing</option><option>Packaging line</option><option>Warehouse or distribution center</option><option>Manufacturing</option><option>Other business</option></select></label>
         <label>Email<input id="f-email" type="email" autocomplete="email" inputmode="email" placeholder="name@business.com"></label>
         <label>Phone number<input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(213) 555-0142"></label>
         <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty<input id="f-site" tabindex="-1" autocomplete="off"></label></div>
@@ -415,7 +476,7 @@ html{scroll-behavior:auto}
 <footer>
   <div class="wrap">
     <div class="foot">
-      <div><button class="logo" data-go="top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9V4h5M24 4h5v5M29 23v5h-5M8 28H3v-5" fill="none" stroke="#6C97B3" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#f2f4f7" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="#9cc4dd"/></svg>blepo</button><p style="margin-top:10px">Computer vision for small businesses. Los Angeles, CA.</p></div>
+      <div><button class="logo" data-go="top"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 9V4h5M24 4h5v5M29 23v5h-5M8 28H3v-5" fill="none" stroke="#6C97B3" stroke-width="2.4" stroke-linecap="round"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="#f2f4f7" stroke-width="2.4"/><circle cx="16" cy="16" r="2.8" fill="#9cc4dd"/></svg>blepo</button><p style="margin-top:10px">Computer vision for restaurants and supply chains. Los Angeles, CA.</p></div>
       <div><p>Contact</p><p style="margin-top:6px"><a href="mailto:erdenema@usc.edu">erdenema@usc.edu</a></p></div>
     </div>
     <div class="legal"><span>© <span id="yr">2026</span> Blepo. All rights reserved.</span><span>Blepo™ and the Blepo logo are trademarks of Blepo.</span></div>
@@ -604,7 +665,7 @@ const ws=[...stmt.querySelectorAll('.w')],stmtP=document.getElementById('stmt-p'
 const stage=document.getElementById('stage'),vision=document.getElementById('vision');
 const review=document.getElementById('review-sec'),scrub=document.getElementById('scrub');
 const marq=document.getElementById('marq'),feed=document.getElementById('feed'),nav=document.getElementById('nav');
-const kinds=['Restaurants','Cafés','Bakeries','Ghost kitchens','Food production','Coffee bars','Small manufacturers','Retail counters'];
+const kinds=['Restaurants','Packaging lines','Ghost kitchens','Co-packers','Warehouses','Food production','Distribution centers','Bakeries','Fulfillment centers','Cafés'];
 const sep='<i aria-hidden="true">◉</i>';
 marq.innerHTML=[...kinds,...kinds,...kinds].map(k=>`<span>${k}</span>${sep}`).join('');
 const prog=el=>{const r=el.getBoundingClientRect();return Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)));};
@@ -647,6 +708,11 @@ roster.innerHTML=CREW.map(([n,r,a,b,brs,st,cl])=>{const s0=hm(a),e0=Math.min(hm(
 const cio=new IntersectionObserver(es=>{if(es[0].isIntersecting){roster.querySelectorAll('.tl').forEach(t=>t.classList.add('go'));cio.disconnect();}},{threshold:.3});
 cio.observe(roster);
 if(RM)roster.querySelectorAll('.tl').forEach(t=>t.classList.add('go'));
+
+/* QA belt */
+{const g=document.getElementById('qa-boxes');const xs=[10,100,190,280,370,460];
+g.innerHTML=xs.map((x,i)=>{const bad=i===3;const c=bad?'#e5484d':'#6C97B3';
+return `<rect x="${x}" y="96" width="74" height="54" rx="4" fill="#c4a882"/><path d="M${x} 112h74" stroke="#a88b62" stroke-width="2"/>${bad?'':`<rect x="${x+24}" y="122" width="26" height="18" rx="2" fill="#f2f4f7"/>`}<rect x="${x-5}" y="88" width="84" height="68" rx="5" fill="none" stroke="${c}" stroke-width="2"/><rect x="${x-5}" y="64" width="${bad?84:72}" height="20" rx="3" fill="${c}"/><text x="${x+2}" y="78" font-size="11" font-weight="600" fill="${bad?'#fff':'#16171c'}" font-family="Inter,sans-serif">${bad?'Review':'Pass'} ${bad?'0.62':(0.95+i*0.008).toFixed(2)}</text>`;}).join('');}
 
 /* nav buttons */
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
